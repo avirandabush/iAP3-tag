@@ -5,11 +5,12 @@
 //  Created by Aviran Dabush on 25/11/2025.
 //
 
+import AP3TagApplication
 import SwiftUI
 
 @main
 struct AP3TagApp: App {
-    @StateObject var viewModel = AppViewModel()
+    @State private var viewModel = AppViewModel()
 
     var body: some Scene {
         WindowGroup {

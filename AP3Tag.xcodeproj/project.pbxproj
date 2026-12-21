@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7B0920A11D24428F8BA01001 /* AP3TagApplication in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0920A11D24428F8BA03001 /* AP3TagApplication */; };
+		7B0920A11D24428F8BA01002 /* AP3TagDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0920A11D24428F8BA03002 /* AP3TagDomain */; };
+		7B0920A11D24428F8BA01003 /* AP3TagLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0920A11D24428F8BA03003 /* AP3TagLibrary */; };
 		98D267B12EDC2ABF00754A8E /* ID3TagEditor in Frameworks */ = {isa = PBXBuildFile; productRef = 98D267B02EDC2ABF00754A8E /* ID3TagEditor */; };
 /* End PBXBuildFile section */
 
@@ -28,6 +31,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				98D267B12EDC2ABF00754A8E /* ID3TagEditor in Frameworks */,
+				7B0920A11D24428F8BA01001 /* AP3TagApplication in Frameworks */,
+				7B0920A11D24428F8BA01002 /* AP3TagDomain in Frameworks */,
+				7B0920A11D24428F8BA01003 /* AP3TagLibrary in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +77,9 @@
 			name = AP3Tag;
 			packageProductDependencies = (
 				98D267B02EDC2ABF00754A8E /* ID3TagEditor */,
+				7B0920A11D24428F8BA03001 /* AP3TagApplication */,
+				7B0920A11D24428F8BA03002 /* AP3TagDomain */,
+				7B0920A11D24428F8BA03003 /* AP3TagLibrary */,
 			);
 			productName = AP3Tag;
 			productReference = 98D267692ED603AF00754A8E /* AP3Tag.app */;
@@ -102,6 +111,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				98D267AF2EDC2ABF00754A8E /* XCRemoteSwiftPackageReference "ID3TagEditor" */,
+				7B0920A11D24428F8BA02001 /* XCLocalSwiftPackageReference "." */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 98D2676A2ED603AF00754A8E /* Products */;
@@ -259,10 +269,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 52CDLZNPN8;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = 52CDLZNPN8;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -286,13 +298,14 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gmail.avirandabush.AP3Tag;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -301,10 +314,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 52CDLZNPN8;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=macosx*]" = 52CDLZNPN8;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -328,13 +343,14 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gmail.avirandabush.AP3Tag;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -361,6 +377,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		7B0920A11D24428F8BA02001 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		98D267AF2EDC2ABF00754A8E /* XCRemoteSwiftPackageReference "ID3TagEditor" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -373,6 +396,21 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		7B0920A11D24428F8BA03001 /* AP3TagApplication */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B0920A11D24428F8BA02001 /* XCLocalSwiftPackageReference "." */;
+			productName = AP3TagApplication;
+		};
+		7B0920A11D24428F8BA03002 /* AP3TagDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B0920A11D24428F8BA02001 /* XCLocalSwiftPackageReference "." */;
+			productName = AP3TagDomain;
+		};
+		7B0920A11D24428F8BA03003 /* AP3TagLibrary */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B0920A11D24428F8BA02001 /* XCLocalSwiftPackageReference "." */;
+			productName = AP3TagLibrary;
+		};
 		98D267B02EDC2ABF00754A8E /* ID3TagEditor */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 98D267AF2EDC2ABF00754A8E /* XCRemoteSwiftPackageReference "ID3TagEditor" */;

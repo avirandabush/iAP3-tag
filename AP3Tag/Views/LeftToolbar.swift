@@ -5,15 +5,18 @@
 //  Created by Aviran Dabush on 26/11/2025.
 //
 
+import AP3TagApplication
 import SwiftUI
 
 struct LeftToolbar: View {
-    @ObservedObject var viewModel: AppViewModel
-    
+    @Bindable var viewModel: AppViewModel
+    @State private var pickerService = FilePickerService()
+
     var body: some View {
         HStack {
             Button {
-                viewModel.openFolderPicker()
+                let urls = pickerService.openFolderPicker()
+                Task { await viewModel.requestImport(urls) }
             } label: {
                 Image(systemName: "folder.fill.badge.plus")
                     .foregroundStyle(.blue)
@@ -22,9 +25,11 @@ struct LeftToolbar: View {
             .padding(.trailing, 10)
             .help("Choose Folders")
             .buttonStyle(.glass)
-            
+            .disabled(viewModel.isImporting || viewModel.isSaving)
+
             Button {
-                viewModel.openFilePicker()
+                let urls = pickerService.openFilePicker()
+                Task { await viewModel.requestImport(urls) }
             } label: {
                 Image(systemName: "document.badge.plus.fill")
                     .foregroundStyle(.blue)
@@ -33,7 +38,8 @@ struct LeftToolbar: View {
             .padding(.trailing, 10)
             .help("Choose Files")
             .buttonStyle(.glass)
-            
+            .disabled(viewModel.isImporting || viewModel.isSaving)
+
             Button {
                 viewModel.clearFiles()
             } label: {
@@ -43,6 +49,7 @@ struct LeftToolbar: View {
             .padding(0)
             .help("Clear All Files")
             .buttonStyle(.glass)
+            .disabled(viewModel.filesList.isEmpty || viewModel.isImporting || viewModel.isSaving)
         }
     }
 }

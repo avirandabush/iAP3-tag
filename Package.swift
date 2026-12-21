@@ -9,7 +9,9 @@ let package = Package(
     ],
     products: [
         .library(name: "AP3TagDomain", targets: ["AP3TagDomain"]),
-        .library(name: "AP3TagAdapters", targets: ["AP3TagAdapters"])
+        .library(name: "AP3TagAdapters", targets: ["AP3TagAdapters"]),
+        .library(name: "AP3TagLibrary", targets: ["AP3TagLibrary"]),
+        .library(name: "AP3TagApplication", targets: ["AP3TagApplication"])
     ],
     dependencies: [
         .package(
@@ -20,7 +22,7 @@ let package = Package(
     targets: [
         .target(
             name: "AP3TagDomain",
-            path: "AP3Tag/Domain"
+            path: "Packages/AP3TagDomain/Sources"
         ),
         .target(
             name: "AP3TagAdapters",
@@ -29,6 +31,19 @@ let package = Package(
                 .product(name: "AudioMarker", package: "swift-audio-marker")
             ],
             path: "Packages/AP3TagAdapters/Sources"
+        ),
+        .target(
+            name: "AP3TagLibrary",
+            path: "Packages/AP3TagLibrary/Sources"
+        ),
+        .target(
+            name: "AP3TagApplication",
+            dependencies: [
+                "AP3TagDomain",
+                "AP3TagAdapters",
+                "AP3TagLibrary"
+            ],
+            path: "Packages/AP3TagApplication/Sources"
         ),
         .testTarget(
             name: "AP3TagDomainTests",
@@ -42,6 +57,21 @@ let package = Package(
                 .product(name: "AudioMarker", package: "swift-audio-marker")
             ],
             path: "Packages/AP3TagAdapters/Tests"
+        ),
+        .testTarget(
+            name: "AP3TagLibraryTests",
+            dependencies: ["AP3TagLibrary"],
+            path: "Packages/AP3TagLibrary/Tests"
+        ),
+        .testTarget(
+            name: "AP3TagApplicationTests",
+            dependencies: [
+                "AP3TagApplication",
+                "AP3TagDomain",
+                "AP3TagAdapters",
+                "AP3TagLibrary"
+            ],
+            path: "Packages/AP3TagApplication/Tests"
         )
     ]
 )
