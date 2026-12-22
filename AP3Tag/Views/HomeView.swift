@@ -16,30 +16,28 @@ struct HomeView: View {
         ZStack {
             HSplitView {
                 FilesView(viewModel: viewModel)
-                    .frame(minWidth: 400, idealWidth: 600, maxWidth: .infinity)
+                    .frame(minWidth: 280, idealWidth: 380, maxWidth: .infinity)
 
                 MetadataFormView(appVM: viewModel)
-                    .frame(width: 400)
+                    .frame(minWidth: 400, idealWidth: 500, maxWidth: .infinity)
             }
-            .frame(minWidth: 1000, minHeight: 500)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-
-        .navigationTitle("")
-
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 LeftToolbar(viewModel: viewModel)
             }
 
             ToolbarItem(placement: .principal) {
-                Text("AP3Tag - Files Metadata Editor")
-                    .padding()
+                Text("AP3Tag")
+                    .font(.headline)
             }
 
             ToolbarItem(placement: .automatic) {
                 RightToolbar(viewModel: viewModel)
             }
         }
+        .navigationTitle("Metadata Editor")
         .confirmationDialog(
             "Open files",
             isPresented: $viewModel.isImportChoicePresented,
@@ -71,6 +69,19 @@ struct HomeView: View {
             Text(
                 "Save or discard your edits before changing the selection or replacing the library."
             )
+        }
+        .alert(
+            "Allow Possible Metadata Loss?",
+            isPresented: $viewModel.isLossySaveConfirmationPresented
+        ) {
+            Button("Save Anyway", role: .destructive) {
+                Task { await viewModel.resolveLossySaveConfirmation(true) }
+            }
+            Button("Cancel", role: .cancel) {
+                Task { await viewModel.resolveLossySaveConfirmation(false) }
+            }
+        } message: {
+            Text(viewModel.lossySaveConfirmationMessage)
         }
         .alert(viewModel.statusTitle, isPresented: $viewModel.isStatusPresented) {
             Button("OK", role: .cancel) {}

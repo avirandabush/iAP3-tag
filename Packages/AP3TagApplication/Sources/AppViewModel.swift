@@ -3,6 +3,12 @@ import AP3TagDomain
 import AP3TagLibrary
 import Foundation
 import Observation
+import OSLog
+
+private let metadataSaveLogger = Logger(
+    subsystem: "com.gmail.avirandabush.AP3Tag",
+    category: "MetadataSave"
+)
 
 nonisolated public enum UnsavedChangesResolution: Sendable {
     case save
@@ -40,19 +46,23 @@ public final class AppViewModel {
 
     public var isImportChoicePresented = false
     public var isUnsavedChangesPresented = false
+    public var isLossySaveConfirmationPresented = false
     public var isStatusPresented = false
     public private(set) var statusTitle = ""
     public private(set) var statusMessage = ""
+    public private(set) var lossySaveConfirmationMessage = ""
 
     @ObservationIgnored private let library: MediaLibrary
     @ObservationIgnored private let mp3Adapter: any MetadataAdapter
     @ObservationIgnored private let mp4Adapter: any MetadataAdapter
     @ObservationIgnored private var metadataByFileID: [String: MetadataReadResult] = [:]
-    @ObservationIgnored private var changesByFileID: [String: MetadataChanges] = [:]
-    @ObservationIgnored private var undoHistory: [[String: MetadataChanges]] = []
-    @ObservationIgnored private var redoHistory: [[String: MetadataChanges]] = []
+    private var changesByFileID: [String: MetadataChanges] = [:]
+    private var undoHistory: [[String: MetadataChanges]] = []
+    private var redoHistory: [[String: MetadataChanges]] = []
     @ObservationIgnored private var pendingImportURLs: [URL] = []
     @ObservationIgnored private var deferredAction: DeferredAction?
+    @ObservationIgnored private var actionAfterLossySave: DeferredAction?
+    @ObservationIgnored private var pendingLossySaveFileIDs: Set<String> = []
     @ObservationIgnored private var queuedSelectionIDs: Set<String>?
     @ObservationIgnored private var selectionTask: Task<Void, Never>?
     @ObservationIgnored private var metadataLoadTask: Task<Void, Never>?
@@ -155,13 +165,8 @@ public final class AppViewModel {
             deferredAction = nil
             await perform(action)
         case .save:
-            let saved = await savePendingChanges(presentSummary: false)
             deferredAction = nil
-            if saved {
-                await perform(action)
-            } else if !statusMessage.isEmpty {
-                isStatusPresented = true
-            }
+            await requestSave(after: action)
         }
     }
 
@@ -327,8 +332,46 @@ public final class AppViewModel {
         metadataLoadErrors[fileID]
     }
 
+    public func saveError(for fileID: String) -> String? {
+        saveErrors[fileID]
+    }
+
     public func saveChanges() async {
-        _ = await savePendingChanges(presentSummary: true)
+        metadataSaveLogger.info("Save requested from the app UI.")
+        await requestSave(after: nil)
+    }
+
+    public func resolveLossySaveConfirmation(_ shouldSave: Bool) async {
+        guard !pendingLossySaveFileIDs.isEmpty else {
+            metadataSaveLogger.warning("Lossy-save decision received without pending risky files.")
+            return
+        }
+        isLossySaveConfirmationPresented = false
+
+        let fileIDs = pendingLossySaveFileIDs
+        let action = actionAfterLossySave
+        metadataSaveLogger.info(
+            "Lossy-save confirmation resolved: approved=\(shouldSave, privacy: .public), riskyFileCount=\(fileIDs.count, privacy: .public), deferredAction=\(action != nil, privacy: .public)."
+        )
+        pendingLossySaveFileIDs = []
+        actionAfterLossySave = nil
+        lossySaveConfirmationMessage = ""
+
+        guard shouldSave else {
+            return
+        }
+
+        let saved = await savePendingChanges(
+            presentSummary: action == nil,
+            allowLossyFileIDs: fileIDs
+        )
+        if let action {
+            if saved {
+                await perform(action)
+            } else if !statusMessage.isEmpty {
+                isStatusPresented = true
+            }
+        }
     }
 
     public func cancelChanges() {
@@ -556,8 +599,61 @@ public final class AppViewModel {
         }
     }
 
-    private func savePendingChanges(presentSummary: Bool) async -> Bool {
+    private func requestSave(after action: DeferredAction?) async {
+        guard !isSaving, !isImporting, !isLossySaveConfirmationPresented else {
+            metadataSaveLogger.warning(
+                "Save request ignored: isSaving=\(self.isSaving, privacy: .public), isImporting=\(self.isImporting, privacy: .public), confirmationVisible=\(self.isLossySaveConfirmationPresented, privacy: .public)."
+            )
+            return
+        }
+
+        let dirtyFileCount = changesByFileID.values.filter { !$0.edits.isEmpty }.count
+        let riskyFiles = filesList.compactMap { file -> (MediaFile, [MetadataPreservationIssue])? in
+            guard let changes = changesByFileID[file.id], !changes.edits.isEmpty,
+                let issues = metadataByFileID[file.id]?.preservationIssues,
+                !issues.isEmpty
+            else {
+                return nil
+            }
+            return (file, issues)
+        }
+        metadataSaveLogger.info(
+            "Save preparation: dirtyFileCount=\(dirtyFileCount, privacy: .public), riskyFileCount=\(riskyFiles.count, privacy: .public), deferredAction=\(action != nil, privacy: .public)."
+        )
+        if !riskyFiles.isEmpty {
+            pendingLossySaveFileIDs = Set(riskyFiles.map(\.0.id))
+            actionAfterLossySave = action
+            let details = riskyFiles.flatMap { file, issues in
+                issues.map { "\(file.url.lastPathComponent): \($0.description)" }
+            }
+            lossySaveConfirmationMessage =
+                ([
+                    "Saving these files may remove metadata that cannot be preserved:",
+                    details.joined(separator: "\n"),
+                    "Continue only if you accept this loss."
+                ]).joined(separator: "\n\n")
+            isLossySaveConfirmationPresented = true
+            return
+        }
+
+        let saved = await savePendingChanges(
+            presentSummary: action.map { _ in false } ?? true
+        )
+        if let action {
+            if saved {
+                await perform(action)
+            } else if !statusMessage.isEmpty {
+                isStatusPresented = true
+            }
+        }
+    }
+
+    private func savePendingChanges(
+        presentSummary: Bool,
+        allowLossyFileIDs: Set<String> = []
+    ) async -> Bool {
         guard !isSaving else {
+            metadataSaveLogger.warning("Save execution skipped because another save is active.")
             return false
         }
         let pending = filesList.compactMap {
@@ -568,11 +664,18 @@ public final class AppViewModel {
             return (file, changes, adapter(for: file))
         }
         guard !pending.isEmpty else {
+            metadataSaveLogger.info("Save execution had no pending file changes.")
             return true
         }
 
+        metadataSaveLogger.info(
+            "Save execution started: fileCount=\(pending.count, privacy: .public), approvedRiskyFileCount=\(allowLossyFileIDs.count, privacy: .public)."
+        )
         isSaving = true
-        let outcomes = await Self.writeMetadata(pending)
+        let outcomes = await Self.writeMetadata(
+            pending,
+            allowLossyFileIDs: allowLossyFileIDs
+        )
         var lines: [String] = []
         var savedFileIDs: Set<String> = []
         for outcome in outcomes {
@@ -621,6 +724,10 @@ public final class AppViewModel {
             redoHistory = []
         }
         isSaving = false
+        let remainingDirtyFileCount = changesByFileID.values.filter { !$0.edits.isEmpty }.count
+        metadataSaveLogger.info(
+            "Save execution finished: savedFileCount=\(savedFileIDs.count, privacy: .public), remainingDirtyFileCount=\(remainingDirtyFileCount, privacy: .public), status=\(lines.joined(separator: " | "), privacy: .public)."
+        )
         if presentSummary || !lines.isEmpty {
             requestStatus(
                 title: lines.contains(where: { $0.contains(": failed —") })
@@ -636,21 +743,37 @@ public final class AppViewModel {
     }
 
     private static func writeMetadata(
-        _ pending: [(MediaFile, MetadataChanges, any MetadataAdapter)]
+        _ pending: [(MediaFile, MetadataChanges, any MetadataAdapter)],
+        allowLossyFileIDs: Set<String>
     ) async -> [MetadataSaveOutcome] {
         await withTaskGroup(of: MetadataSaveOutcome.self) { group in
             for (file, changes, adapter) in pending {
                 group.addTask {
+                    let fileName = file.url.lastPathComponent
+                    metadataSaveLogger.info(
+                        "Metadata write started: file=\(fileName, privacy: .public), format=\(String(describing: file.format), privacy: .public), editedFieldCount=\(changes.edits.count, privacy: .public), lossyOverride=\(allowLossyFileIDs.contains(file.id), privacy: .public)."
+                    )
                     do {
                         let result = try await adapter.write(
                             changes,
                             to: file.url,
-                            options: MetadataWriteOptions()
+                            options: MetadataWriteOptions(
+                                allowLossyReplacement: allowLossyFileIDs.contains(file.id)
+                            )
+                        )
+                        metadataSaveLogger.info(
+                            "Metadata write succeeded: file=\(fileName, privacy: .public), overriddenRiskCount=\(result.overriddenPreservationIssues.count, privacy: .public)."
                         )
                         do {
                             let refreshed = try await adapter.read(from: file.url)
+                            metadataSaveLogger.info(
+                                "Metadata reread succeeded: file=\(fileName, privacy: .public)."
+                            )
                             return .saved(file.id, result, refreshed, nil)
                         } catch {
+                            metadataSaveLogger.error(
+                                "Metadata reread failed after write: file=\(fileName, privacy: .public), error=\(describe(error), privacy: .public)."
+                            )
                             return .saved(
                                 file.id,
                                 result,
@@ -659,6 +782,9 @@ public final class AppViewModel {
                             )
                         }
                     } catch {
+                        metadataSaveLogger.error(
+                            "Metadata write failed: file=\(fileName, privacy: .public), error=\(describe(error), privacy: .public)."
+                        )
                         return .failed(file.id, describe(error))
                     }
                 }

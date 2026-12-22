@@ -14,63 +14,50 @@ struct RightToolbar: View {
     var body: some View {
         HStack {
             Button {
-                viewModel.deleteFields()
-            } label: {
-                Image(systemName: "delete.backward.fill")
-                    .foregroundStyle(.blue)
-            }
-            .padding(0)
-            .padding(.trailing, 10)
-            .help("Delete all fields")
-            .buttonStyle(.glass)
-            .disabled(viewModel.selectedFileIDs.isEmpty || viewModel.isSaving)
-
-            Button {
-                viewModel.cancelChanges()
-            } label: {
-                Image(systemName: "minus.circle.fill")
-                    .foregroundStyle(.blue)
-            }
-            .padding(0)
-            .padding(.trailing, 10)
-            .help("Cancel changes")
-            .buttonStyle(.glass)
-            .disabled(!viewModel.hasUnsavedChanges || viewModel.isSaving)
-
-            Button {
                 viewModel.undo()
             } label: {
-                Image(systemName: "arrow.uturn.backward.circle.fill")
-                    .foregroundStyle(.blue)
+                Label("Undo", systemImage: "arrow.uturn.backward")
             }
-            .padding(0)
-            .padding(.trailing, 10)
+            .labelStyle(.iconOnly)
             .help("Undo")
-            .buttonStyle(.glass)
-            .disabled(!viewModel.canUndo || viewModel.isSaving)
+            .disabled(!viewModel.canUndo || viewModel.isSaving || viewModel.isImporting)
 
             Button {
                 viewModel.redo()
             } label: {
-                Image(systemName: "arrow.uturn.forward.circle.fill")
-                    .foregroundStyle(.blue)
+                Label("Redo", systemImage: "arrow.uturn.forward")
             }
-            .padding(0)
-            .padding(.trailing, 10)
+            .labelStyle(.iconOnly)
             .help("Redo")
-            .buttonStyle(.glass)
-            .disabled(!viewModel.canRedo || viewModel.isSaving)
+            .disabled(!viewModel.canRedo || viewModel.isSaving || viewModel.isImporting)
+
+            Menu {
+                Button("Clear Metadata Fields", systemImage: "delete.left") {
+                    viewModel.deleteFields()
+                }
+                .disabled(viewModel.selectedFileIDs.isEmpty)
+
+                Button(
+                    "Discard Unsaved Changes",
+                    systemImage: "arrow.uturn.backward",
+                    role: .destructive
+                ) {
+                    viewModel.cancelChanges()
+                }
+                .disabled(!viewModel.hasUnsavedChanges)
+            } label: {
+                Label("Edit", systemImage: "slider.horizontal.3")
+            }
+            .help("Metadata editing actions")
+            .disabled(viewModel.isSaving || viewModel.isImporting)
 
             Button {
                 Task { await viewModel.saveChanges() }
             } label: {
-                Image(systemName: "square.and.arrow.down.fill")
-                    .foregroundStyle(.blue)
+                Label("Save", systemImage: "square.and.arrow.down")
             }
-            .padding(0)
             .help("Save changes")
-            .buttonStyle(.glass)
-            .disabled(!viewModel.hasUnsavedChanges || viewModel.isSaving)
+            .disabled(!viewModel.hasUnsavedChanges || viewModel.isSaving || viewModel.isImporting)
         }
     }
 }

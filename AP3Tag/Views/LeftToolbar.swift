@@ -13,44 +13,36 @@ struct LeftToolbar: View {
     @State private var pickerService = FilePickerService()
 
     var body: some View {
-        HStack {
-            Button {
-                let urls = pickerService.openFolderPicker()
-                Task { await viewModel.requestImport(urls) }
-            } label: {
-                Image(systemName: "folder.fill.badge.plus")
-                    .foregroundStyle(.blue)
+        Menu {
+            Button("Choose Files…", systemImage: "doc.badge.plus") {
+                importFiles()
             }
-            .padding(0)
-            .padding(.trailing, 10)
-            .help("Choose Folders")
-            .buttonStyle(.glass)
-            .disabled(viewModel.isImporting || viewModel.isSaving)
-
-            Button {
-                let urls = pickerService.openFilePicker()
-                Task { await viewModel.requestImport(urls) }
-            } label: {
-                Image(systemName: "document.badge.plus.fill")
-                    .foregroundStyle(.blue)
+            Button("Choose Folder…", systemImage: "folder.badge.plus") {
+                importFolder()
             }
-            .padding(0)
-            .padding(.trailing, 10)
-            .help("Choose Files")
-            .buttonStyle(.glass)
-            .disabled(viewModel.isImporting || viewModel.isSaving)
 
-            Button {
+            Divider()
+
+            Button("Clear Library", systemImage: "trash", role: .destructive) {
                 viewModel.clearFiles()
-            } label: {
-                Image(systemName: "delete.forward.fill")
-                    .foregroundStyle(.blue)
             }
-            .padding(0)
-            .help("Clear All Files")
-            .buttonStyle(.glass)
-            .disabled(viewModel.filesList.isEmpty || viewModel.isImporting || viewModel.isSaving)
+            .disabled(viewModel.filesList.isEmpty)
+        } label: {
+            Label("Open", systemImage: "folder.badge.plus")
         }
+        .menuStyle(.borderlessButton)
+        .help("Open files or folders")
+        .disabled(viewModel.isImporting || viewModel.isSaving)
+    }
+
+    private func importFiles() {
+        let urls = pickerService.openFilePicker()
+        Task { await viewModel.requestImport(urls) }
+    }
+
+    private func importFolder() {
+        let urls = pickerService.openFolderPicker()
+        Task { await viewModel.requestImport(urls) }
     }
 }
 

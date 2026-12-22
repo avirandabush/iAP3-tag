@@ -85,6 +85,37 @@ final class MP3MetadataAdapterTests: XCTestCase {
         }
     }
 
+    func testExplicitLossyReplacementWritesSupportedFieldsAndReportsPreservationRisks() async throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let tag = ID3TagBuilder(version: .v2_4).buildTag(
+            from: AudioFileInfo(metadata: AudioMetadata(title: "Before")),
+            unknownFrames: [
+                .text(id: "TLEN", text: "12345"),
+                .text(id: "TRCK", text: "2/12")
+            ],
+            padding: 0
+        )
+        try (tag + Data([0xFF, 0xFB, 0x90, 0x64])).write(to: url)
+
+        let adapter = MP3MetadataAdapter()
+        let initial = try await adapter.read(from: url)
+        XCTAssertEqual(initial.preservationIssues.count, 2)
+
+        var changes = MetadataChanges()
+        changes.set(.text("After"), for: .title)
+        let writeResult = try await adapter.write(
+            changes,
+            to: url,
+            options: MetadataWriteOptions(allowLossyReplacement: true)
+        )
+
+        let updated = try await adapter.read(from: url)
+        XCTAssertEqual(updated.metadata[.title], .value(.text("After")))
+        XCTAssertEqual(writeResult.overriddenPreservationIssues, initial.preservationIssues)
+    }
+
     func testExistingV24WinsConflictsAndBothVersionsAreUpdated() async throws {
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url) }
